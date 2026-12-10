@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Piksel Takas Makinesi</title>
+<meta name="claude:search" content="Bir kaynak resmin piksellerini yer değiştirerek hedef resme dönüştüren sade bir araç. İki resim seçip Dönüştür'e basınca pikseller sıvı gibi akan bir fizik animasyonuyla yeni yerlerine uçar ve Voronoi hücreleriyle boşluksuz çizilir. Tekrar ya da geriye oynatılabilir; sonuç PNG, animasyon GIF olarak indirilebilir. Lacivert zeminli, büyük kare çıktı ekranlı bir resim dönüştürücü.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, quiet, the animation is the show
+   IDEA two specimen slides feeding one big screen
+   PICTURE the square output where pixels flow into the target
+   COLOUR fixed navy night ground, yellow for the action, teal and vermilion tags for source and target
+   TYPE Red Hat Display 800 + Red Hat Text
+   LAYOUT laptop: inputs column left, big square output right; phone: inputs side by side, button, output */
+:root{color-scheme:dark;--bg:#0b1433;--pan:#111c44;--line:#2a3874;--ink:#eef1ff;--mute:#aab4de;--y:#f7e463;--t:#4fc1c6;--r:#e8452c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,16px)}
+h1{font:800 clamp(30px,4vw,44px)/1.05 "Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 22px}
+.app{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}
+.ins{display:grid;gap:14px}
+.pair{display:grid;gap:14px}
+.card{position:relative;display:block;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer}
+.card:hover{border-color:var(--t)}
+.card:focus-within{outline:3px solid var(--y);outline-offset:2px}
+.card.over{outline:2px dashed var(--y)}
+.card input{position:absolute;opacity:0;width:1px;height:1px}
+.card canvas{display:block;width:100%;aspect-ratio:1;border-radius:6px;background:#060c22}
+.card span{display:flex;align-items:center;gap:8px;font-weight:700;margin-top:8px}
+.card span i{width:10px;height:10px;border-radius:2px;background:var(--t)}
+.card.tg span i{background:var(--r)}
+.card small{margin-left:auto;font-weight:400;font-size:14px;color:var(--mute)}
+button{font:inherit;font-size:16px;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);padding:0 16px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--t)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+#go{background:var(--y);color:#0b1433;border-color:var(--y);font-weight:700;font-size:17px;min-height:52px}
+details{border-top:1px solid var(--line);padding-top:10px;color:var(--mute);font-size:15px}
+summary{cursor:pointer;min-height:32px}
+.set{display:grid;gap:12px;margin-top:8px}
+.set label{display:grid;gap:4px}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--ink);padding:0 10px}
+input[type=range]{width:100%;accent-color:var(--y)}
+.outcol{display:grid;gap:14px;justify-items:center}
+.stage{position:relative;width:min(100%,78vh);aspect-ratio:1;background:#060c22;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.prog{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(70%,280px);background:rgba(6,12,34,.88);border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-align:center;font-weight:700}
+.prog[hidden]{display:none}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
+.bar b{display:block;height:100%;width:0;background:var(--y)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(100%,78vh)}
+.acts button{flex:1 1 9em}
+.acts[hidden]{display:none}
+#msg:empty{display:none}
+.note{font-size:14px;color:var(--mute);text-align:center;margin:0}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr);gap:16px}.ins{gap:10px}.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.stage,.acts{width:100%}
+.card{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;padding:8px}.card span{margin:0;flex-wrap:wrap;gap:2px 8px}.card small{margin-left:0;flex-basis:100%}h1{margin-bottom:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Piksel takas makinesi</h1>
+<div class="app">
+<section class="ins" aria-label="Girdiler">
+<div class="pair">
+<label class="card" id="srcCard"><input type="file" accept="image/*" id="srcFile"><canvas id="srcC" width="160" height="160"></canvas><span><i></i>Kaynak<small>değiştir</small></span></label>
+<label class="card tg" id="tgtCard"><input type="file" accept="image/*" id="tgtFile"><canvas id="tgtC" width="160" height="160"></canvas><span><i></i>Hedef<small>değiştir</small></span></label>
+</div>
+<button id="go">Dönüştür</button>
+<details>
+<summary>Ayarlar</summary>
+<div class="set">
+<label>Çözünürlük<select id="res"><option value="64">64 × 64</option><option value="96">96 × 96</option><option value="128" selected>128 × 128</option><option value="160">160 × 160</option><option value="192">192 × 192</option></select></label>
+<label>Yakınlık önemi: <output id="proxV">0,30</output><input type="range" id="prox" min="0" max="1" step="0.05" value="0.3"></label>
+<p style="margin:0">Yakınlık arttıkça pikseller daha kısa yol gider; animasyon daha düzenli, sonuç hedefe biraz daha az benzer.</p>
+</div>
+</details>
+</section>
+<section class="outcol" aria-label="Çıktı">
+<div class="stage"><canvas id="out"></canvas><div class="prog" id="prog" hidden><span id="progT">Eşleştiriliyor</span><div class="bar"><b id="progB"></b></div></div></div>
+<div class="acts"><button id="again" disabled>Tekrar oynat</button><button id="back" disabled>Geri oynat</button></div>
+<div class="acts" id="dlRow" hidden><button id="png" disabled>Resmi indir (PNG)</button><button id="gif" disabled>Animasyonu indir (GIF)</button></div>
+<p class="note" id="msg" aria-live="polite"></p>
+<p class="note">Resimler kareye kırpılır ve bilgisayarınızdan çıkmaz. Kartın üstüne resim sürükleyebilirsiniz.</p>
+</section>
+</div>
+</div>
+
+<script>
+{
+function wk(){
+let G=0,N=0,cr,cg,cb,tr,tg,tb,e,id,X,Y,prox=0,seed=((Math.random()*4294967295)>>>0)||7;
+let px,py,vx,vy,sx,sy,dx,dy,fx,fy,cs,co,cell,age=0,go=false;
+const P=8,PS=.95,MV=6/P;
+const cd=(r,g,b,R,Gg,B)=>{const x=r-R,y=g-Gg,z=b-B;return 2*x*x+4*y*y+3*z*z};
+const sp=(q,p)=>{const a=X[q]-X[p],b=Y[q]-Y[p];return prox*(a*a+b*b)};
+self.onmessage=m=>{const q=m.data;
+if(q.t==='prep'){go=false;G=q.g;N=G*G;prox=q.prox*400000/(G*G);
+const U=()=>new Uint8Array(N);cr=U();cg=U();cb=U();tr=U();tg=U();tb=U();e=new Float64Array(N);id=new Int32Array(N);X=new Int16Array(N);Y=new Int16Array(N);
+for(let i=0,j=0;i<N;i++,j+=4){cr[i]=q.src[j];cg[i]=q.src[j+1];cb[i]=q.src[j+2];tr[i]=q.tgt[j];tg[i]=q.tgt[j+1];tb[i]=q.tgt[j+2];id[i]=i;X[i]=i%G;Y[i]=(i/G)|0}
+for(let i=0;i<N;i++)e[i]=cd(cr[i],cg[i],cb[i],tr[i],tg[i],tb[i]);
+const total=1000+N/12,t0=performance.now();
+const chunk=()=>{opt(40);const v=(performance.now()-t0)/total;
+if(v<1){postMessage({k:'p',v});setTimeout(chunk,0)}else build()};chunk()}
+else if(q.t==='play')play(q.rev,q.manual);
+else if(q.t==='adv')step(q.n,true);
+};
+function opt(ms){const t0=performance.now();let s=seed,a,b,u;
+do{for(let k=0;k<40000;k++){
+s^=s<<13;s^=s>>>17;s^=s<<5;a=(s>>>0)%N;
+s^=s<<13;s^=s>>>17;s^=s<<5;u=s>>>0;
+if(u&1){const r=2<<((u>>>1)&3),w=2*r+1;let bx=X[a]+((u>>>3)&255)%w-r,by=Y[a]+((u>>>11)&255)%w-r;
+if(bx<0)bx=0;else if(bx>=G)bx=G-1;if(by<0)by=0;else if(by>=G)by=G-1;b=by*G+bx}else b=(u>>>1)%N;
+if(a===b)continue;
+const qa=id[a],qb=id[b],na=cd(cr[b],cg[b],cb[b],tr[a],tg[a],tb[a])+sp(qb,a),nb=cd(cr[a],cg[a],cb[a],tr[b],tg[b],tb[b])+sp(qa,b);
+if(na+nb<e[a]+e[b]){let t=cr[a];cr[a]=cr[b];cr[b]=t;t=cg[a];cg[a]=cg[b];cg[b]=t;t=cb[a];cb[a]=cb[b];cb[b]=t;id[a]=qb;id[b]=qa;e[a]=na;e[b]=nb}}
+}while(performance.now()-t0<ms);seed=s}
+function build(){const F=()=>new Float32Array(N);px=F();py=F();vx=F();vy=F();sx=F();sy=F();dx=F();dy=F();fx=F();fy=F();
+cs=new Int32Array(N+1);co=new Int32Array(N);cell=new Int32Array(N);
+const col=new Uint8Array(N*3);
+for(let p=0;p<N;p++){const q=id[p];sx[q]=X[q]+.5;sy[q]=Y[q]+.5;dx[q]=X[p]+.5;dy[q]=Y[p]+.5;col[q*3]=cr[p];col[q*3+1]=cg[p];col[q*3+2]=cb[p]}
+px.set(sx);py.set(sy);
+const pos=new Float32Array(N*2);for(let i=0;i<N;i++){pos[2*i]=px[i];pos[2*i+1]=py[i]}
+const img=new Uint8ClampedArray(N*4);for(let p=0,j=0;p<N;p++,j+=4){img[j]=cr[p];img[j+1]=cg[p];img[j+2]=cb[p];img[j+3]=255}
+postMessage({k:'ready',g:G,col,pos,img},[col.buffer,pos.buffer,img.buffer])}
+let rv=false,wt=0,ws=0,loopOn=false;
+function play(rev,manual){if(manual)loopOn=false;const ax=rev?dx:sx,ay=rev?dy:sy;px.set(ax);py.set(ay);vx.fill(0);vy.fill(0);age=0;go=true;rv=rev;wt=performance.now();ws=0;if(!manual&&!loopOn){loopOn=true;tickw()}}
+function tickw(){if(!go||!loopOn){loopOn=false;return}const owed=Math.floor((performance.now()-wt)*.15)-ws;
+if(owed>0){ws+=owed;step(Math.min(owed,6))}if(go)setTimeout(tickw,2);else loopOn=false}
+let lastPost=0;
+function grid(){cs.fill(0);
+for(let i=0;i<N;i++){let x=px[i]|0,y=py[i]|0;if(x<0)x=0;else if(x>=G)x=G-1;if(y<0)y=0;else if(y>=G)y=G-1;const c=y*G+x;cell[i]=c;cs[c+1]++}
+for(let c=0;c<N;c++)cs[c+1]+=cs[c];
+const f=cs.slice(0,N);for(let i=0;i<N;i++)co[f[cell[i]]++]=i}
+function step(n,force){let done=false;for(let k=0;k<n&&!done;k++)done=sim();if(!go)done=true;
+const now=performance.now();if(!force&&!done&&now-lastPost<15)return;lastPost=now;
+const pos=new Float32Array(N*2);for(let i=0;i<N;i++){pos[2*i]=px[i];pos[2*i+1]=py[i]}
+postMessage({k:'pos',pos,done},[pos.buffer])}
+function sim(){
+const tx=rv?sx:dx,ty=rv?sy:dy;let done=!go;
+if(go){age++;const f=Math.min((age/60*.13)**3,1000),wp=PS*.5;grid();
+for(let i=0;i<N;i++){const x=px[i],y=py[i];let ax=0,ay=0;
+if(x<wp)ax+=(wp-x)/wp/P;else if(x>G-wp)ax-=(x-(G-wp))/wp/P;
+if(y<wp)ay+=(wp-y)/wp/P;else if(y>G-wp)ay-=(y-(G-wp))/wp/P;
+const ddx=tx[i]-x,ddy=ty[i]-y,dist=Math.sqrt(ddx*ddx+ddy*ddy);ax+=ddx*dist*f/G;ay+=ddy*dist*f/G;
+const c=cell[i],cx=c%G,cy=(c/G)|0;let avx=0,avy=0,cnt=0;
+for(let yy=cy-1;yy<=cy+1;yy++){if(yy<0||yy>=G)continue;
+for(let xx=cx-1;xx<=cx+1;xx++){if(xx<0||xx>=G)continue;const cc=yy*G+xx;let end=cs[cc+1];if(end-cs[cc]>16)end=cs[cc]+16;
+for(let m=cs[cc];m<end;m++){const j=co[m];if(j===i)continue;const ox=px[j]-x,oy=py[j]-y,d2=ox*ox+oy*oy;if(d2>=PS*PS)continue;const d=Math.sqrt(d2);
+if(d>0){const w=(1/d)*(PS-d)/PS;ax-=ox*w/P;ay-=oy*w/P;avx+=vx[j]*w;avy+=vy[j]*w;cnt+=w}
+else if(d===0){ax+=(Math.random()-.5)*.1;ay+=(Math.random()-.5)*.1}}}}
+if(cnt>0){ax+=(avx/cnt-vx[i])*.8;ay+=(avy/cnt-vy[i])*.8}
+fx[i]=ax;fy[i]=ay}
+let err=0;
+for(let i=0;i<N;i++){let a=(vx[i]+fx[i])*.97,b=(vy[i]+fy[i])*.97;vx[i]=a;vy[i]=b;
+px[i]+=a>MV?MV:a<-MV?-MV:a;py[i]+=b>MV?MV:b<-MV?-MV:b;const ex=tx[i]-px[i],ey=ty[i]-py[i];if(ex*ex+ey*ey>.25)err++}
+if((err<N*.01&&age>90)||age>60*30){px.set(tx);py.set(ty);go=false;done=true}}
+return done}
+}
+
+const $=i=>document.getElementById(i);
+const worker=new Worker(URL.createObjectURL(new Blob(['('+wk.toString()+')()'],{type:'text/javascript'})));
+const mk=f=>{const c=document.createElement('canvas');c.width=c.height=512;f(c.getContext('2d'));return c};
+let src=mk(x=>{let g=x.createLinearGradient(0,0,0,330);g.addColorStop(0,'#1b1d5c');g.addColorStop(.45,'#8a2d8f');g.addColorStop(.8,'#ff6b3d');g.addColorStop(1,'#ffd27a');x.fillStyle=g;x.fillRect(0,0,512,330);
+x.fillStyle='#fff1b8';x.beginPath();x.arc(256,300,62,0,7);x.fill();
+g=x.createLinearGradient(0,320,0,512);g.addColorStop(0,'#ff9a52');g.addColorStop(.25,'#3a3f8f');g.addColorStop(1,'#0b1f4a');x.fillStyle=g;x.fillRect(0,322,512,190);
+x.fillStyle='rgba(255,220,150,.6)';for(let i=0;i<14;i++){const w=120-i*7;x.fillRect(256-w/2+Math.sin(i*1.7)*10,334+i*12,w,4)}
+x.fillStyle='#2b1240';x.beginPath();x.moveTo(-10,326);x.quadraticCurveTo(90,200,215,326);x.fill();x.beginPath();x.moveTo(300,326);x.quadraticCurveTo(440,180,522,290);x.lineTo(522,326);x.fill()});
+let tgt=mk(x=>{x.fillStyle='#f3ede2';x.fillRect(0,0,512,512);x.fillStyle='#1d1a24';
+const ear=s=>{x.beginPath();x.moveTo(256+s*150,250);x.lineTo(256+s*120,70);x.lineTo(256+s*20,180);x.fill()};ear(-1);ear(1);
+x.beginPath();x.ellipse(256,300,160,135,0,0,7);x.fill();
+x.fillStyle='#ef8fa3';[-1,1].forEach(s=>{x.beginPath();x.moveTo(256+s*120,200);x.lineTo(256+s*115,110);x.lineTo(256+s*60,170);x.fill()});
+x.fillStyle='#c9e24c';[-1,1].forEach(s=>{x.beginPath();x.ellipse(256+s*62,278,36,28,0,0,7);x.fill()});
+x.fillStyle='#0d0b12';[-1,1].forEach(s=>{x.beginPath();x.ellipse(256+s*62,278,8,24,0,0,7);x.fill()});
+x.fillStyle='#ef8fa3';x.beginPath();x.moveTo(236,330);x.lineTo(276,330);x.lineTo(256,352);x.fill();
+x.strokeStyle='#f3ede2';x.lineWidth=4;[-1,1].forEach(s=>[-12,4,20].forEach(o=>{x.beginPath();x.moveTo(256+s*40,350+o/2);x.lineTo(256+s*150,336+o*1.6);x.stroke()}))});
+function square(img,n){const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.imageSmoothingQuality='high';
+const s=Math.max(n/img.width,n/img.height),w=img.width*s,h=img.height*s;x.drawImage(img,(n-w)/2,(n-h)/2,w,h);return c}
+function thumb(cv,img){cv.getContext('2d').drawImage(square(img,cv.width),0,0)}
+thumb($('srcC'),src);thumb($('tgtC'),tgt);
+
+const cv=$('out'),gl=cv.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});
+let G=0,N=0,pos=null,col=null,playing=false,waiting=false,ready=false,maxPt=64,prog=null,pb=null,cbuf=null,uG,uS,c2=null,jfa=null;
+if(gl){
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+prog=gl.createProgram();
+gl.attachShader(prog,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec2 aP;in vec3 aC;uniform float uG;uniform float uS;out vec3 vC;
+void main(){vec2 p=aP/uG*2.0-1.0;gl_Position=vec4(p.x,-p.y,0.0,1.0);gl_PointSize=uS;vC=aC;}`));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision mediump float;in vec3 vC;out vec4 o;
+void main(){float d=length(gl_PointCoord-0.5);if(d>0.5)discard;gl_FragDepth=d*2.0;o=vec4(vC,1.0);}`));
+gl.bindAttribLocation(prog,0,'aP');gl.bindAttribLocation(prog,1,'aC');gl.linkProgram(prog);
+uG=gl.getUniformLocation(prog,'uG');uS=gl.getUniformLocation(prog,'uS');
+pb=gl.createBuffer();cbuf=gl.createBuffer();maxPt=gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
+{
+const mkP=(vs,fs)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'aP');gl.bindAttribLocation(p,1,'aC');gl.linkProgram(p);return gl.getProgramParameter(p,gl.LINK_STATUS)?p:null};
+const Q=`#version 300 es
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.0,1.0);}`;
+const seed=mkP(`#version 300 es
+in vec2 aP;in vec3 aC;uniform float uG;flat out uint vK;
+void main(){vec2 p=aP/uG*2.0-1.0;gl_Position=vec4(p.x,-p.y,0.0,1.0);gl_PointSize=1.0;uvec3 c=uvec3(aC*255.0+0.5);vK=(c.r<<16)|(c.g<<8)|c.b;}`,`#version 300 es
+precision highp float;flat in uint vK;out uvec4 o;void main(){uvec2 p=uvec2(gl_FragCoord.xy);o=uvec4((p.x+1u)|((p.y+1u)<<16),vK,0u,0u);}`);
+const flood=mkP(Q,`#version 300 es
+precision highp float;precision highp usampler2D;uniform usampler2D uT;uniform int uK;uniform int uR;out uvec4 o;
+void main(){ivec2 c=ivec2(gl_FragCoord.xy);uvec4 b=uvec4(0u);float bd=1e20;
+for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 q=c+ivec2(x,y)*uK;if(q.x<0||q.y<0||q.x>=uR||q.y>=uR)continue;
+uvec4 s=texelFetch(uT,q,0);if(s.x==0u)continue;vec2 d=vec2(float(s.x&65535u),float(s.x>>16))-0.5-gl_FragCoord.xy;float dd=dot(d,d);if(dd<bd){bd=dd;b=s;}}o=b;}`);
+const fin=mkP(Q,`#version 300 es
+precision highp float;precision highp usampler2D;uniform usampler2D uT;uniform float uSc;out vec4 o;
+void main(){uvec4 s=texelFetch(uT,ivec2(gl_FragCoord.xy*uSc),0);if(s.x==0u){o=vec4(0.024,0.047,0.133,1.0);return;}
+uint c=s.y;o=vec4(float(c>>16),float((c>>8)&255u),float(c&255u),255.0)/255.0;}`);
+if(seed&&flood&&fin)jfa={seed,flood,fin,R:0,tex:[],fb:[],uG:gl.getUniformLocation(seed,'uG'),uT:gl.getUniformLocation(flood,'uT'),uK:gl.getUniformLocation(flood,'uK'),uR:gl.getUniformLocation(flood,'uR'),fT:gl.getUniformLocation(fin,'uT'),fS:gl.getUniformLocation(fin,'uSc')}}}
+else c2=cv.getContext('2d');
+function jfaSize(R){if(jfa.R===R)return;jfa.R=R;
+for(let i=0;i<2;i++){if(jfa.tex[i]){gl.deleteTexture(jfa.tex[i]);gl.deleteFramebuffer(jfa.fb[i])}
+const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RG32UI,R,R);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);jfa.tex[i]=t;jfa.fb[i]=f}
+gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+function drawJfa(W,target){const R=Math.min(G*(G>=160?3:4),640);jfaSize(R);gl.disable(gl.DEPTH_TEST);
+gl.bindFramebuffer(gl.FRAMEBUFFER,jfa.fb[0]);gl.viewport(0,0,R,R);gl.clearBufferuiv(gl.COLOR,0,new Uint32Array([0,0,0,0]));
+gl.useProgram(jfa.seed);gl.uniform1f(jfa.uG,G);
+gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,pos,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+gl.bindBuffer(gl.ARRAY_BUFFER,cbuf);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.UNSIGNED_BYTE,true,0,0);
+gl.drawArrays(gl.POINTS,0,N);gl.disableVertexAttribArray(0);gl.disableVertexAttribArray(1);
+gl.useProgram(jfa.flood);gl.uniform1i(jfa.uR,R);gl.uniform1i(jfa.uT,0);gl.activeTexture(gl.TEXTURE0);
+const ks=[];for(let k=Math.min(128,1<<Math.ceil(Math.log2(R)-1));k>=1;k>>=1)ks.push(k);ks.push(1);
+let a=0;for(const k of ks){gl.bindFramebuffer(gl.FRAMEBUFFER,jfa.fb[1-a]);gl.bindTexture(gl.TEXTURE_2D,jfa.tex[a]);gl.uniform1i(jfa.uK,k);gl.drawArrays(gl.TRIANGLES,0,3);a=1-a}
+gl.bindFramebuffer(gl.FRAMEBUFFER,target||null);gl.viewport(0,0,W,W);gl.useProgram(jfa.fin);gl.bindTexture(gl.TEXTURE_2D,jfa.tex[a]);gl.uniform1i(jfa.fT,0);gl.uniform1f(jfa.fS,R/W);gl.drawArrays(gl.TRIANGLES,0,3)}
+function draw(){if(!pos)return;const W=cv.width,cell=W/G;
+if(jfa){drawJfa(W);return}
+if(gl){gl.viewport(0,0,W,W);gl.clearColor(.024,.047,.133,1);gl.clearDepth(1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.useProgram(prog);gl.uniform1f(uG,G);gl.uniform1f(uS,Math.min(maxPt,cell*2.8));
+gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,pos,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+gl.bindBuffer(gl.ARRAY_BUFFER,cbuf);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.UNSIGNED_BYTE,true,0,0);
+gl.drawArrays(gl.POINTS,0,N)}
+else{c2.fillStyle='#060c22';c2.fillRect(0,0,W,W);const s=cell*1.25;
+for(let i=0;i<N;i++){c2.fillStyle=`rgb(${col[3*i]},${col[3*i+1]},${col[3*i+2]})`;c2.fillRect(pos[2*i]*cell-s/2,pos[2*i+1]*cell-s/2,s,s)}}}
+const sizeRO=new ResizeObserver(()=>{const W=Math.round(cv.clientWidth*(devicePixelRatio||1));if(W&&cv.width!==W){cv.width=cv.height=W;draw()}});sizeRO.observe(cv);
+function busy(b){$('go').disabled=b;$('again').disabled=b||!ready;$('back').disabled=b||!ready;$('png').disabled=b||!ready;$('gif').disabled=b||!ready||!jfa}
+function start(){const g=+$('res').value;ready=false;playing=false;busy(true);
+$('prog').hidden=false;$('progT').textContent='Eşleştiriliyor';$('progB').style.width='0';
+const s=square(src,g).getContext('2d').getImageData(0,0,g,g).data,t=square(tgt,g).getContext('2d').getImageData(0,0,g,g).data;
+worker.postMessage({t:'prep',g,src:s,tgt:t,prox:+$('prox').value})}
+let dirty=false;
+function play(rev){if(!ready)return;worker.postMessage({t:'play',rev});playing=true;busy(true);requestAnimationFrame(tick)}
+function tick(){if(dirty){dirty=false;try{draw()}catch(_){}}if(playing)requestAnimationFrame(tick)}
+worker.onmessage=m=>{const q=m.data;
+if(q.k==='p'){$('progB').style.width=(q.v*100).toFixed(0)+'%'}
+else if(q.k==='ready'){G=q.g;N=G*G;col=q.col;pos=q.pos;outImg=q.img;if(gl){gl.bindBuffer(gl.ARRAY_BUFFER,cbuf);gl.bufferData(gl.ARRAY_BUFFER,col,gl.STATIC_DRAW)}
+$('prog').hidden=true;ready=true;draw();setTimeout(()=>play(false),350)}
+else if(q.k==='pos'){if(recWait){const r=recWait;recWait=null;r(q);return}pos=q.pos;dirty=true;if(q.done){playing=false;busy(false);dirty=false;draw()}}};
+let outImg=null,recWait=null,dl=null,recFb=null,recS=0;
+function pngBlob(){const k=Math.ceil(1024/G),c=document.createElement('canvas'),s=document.createElement('canvas');c.width=c.height=G*k;s.width=s.height=G;
+s.getContext('2d').putImageData(new ImageData(outImg,G,G),0,0);const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(s,0,0,G*k,G*k);
+return new Promise(r=>c.toBlob(r,'image/png'))}
+function palette(K){const n=col.length/3,uniq=new Map();for(let i=0;i<n;i++){const v=(col[3*i]<<16)|(col[3*i+1]<<8)|col[3*i+2];uniq.set(v,(uniq.get(v)||0)+1)}
+const ch=(v,c)=>(v>>(16-8*c))&255,boxes=[[...uniq.keys()]];
+while(boxes.length<K){let bi=-1,bs=0,bc=0;
+boxes.forEach((b,i)=>{if(b.length<2)return;for(let c=0;c<3;c++){let lo=255,hi=0;for(const v of b){const t=ch(v,c);if(t<lo)lo=t;if(t>hi)hi=t}const sc=(hi-lo)*Math.sqrt(b.length);if(sc>bs){bs=sc;bi=i;bc=c}}});
+if(bi<0)break;const b=boxes[bi].sort((p,q)=>ch(p,bc)-ch(q,bc)),m=b.length>>1;boxes.splice(bi,1,b.slice(0,m),b.slice(m))}
+const pal=new Uint8Array(768),lut=new Uint8Array(1<<24).fill(255);
+boxes.forEach((b,i)=>{let r=0,g=0,bb=0,w=0;for(const v of b){const c=uniq.get(v);r+=ch(v,0)*c;g+=ch(v,1)*c;bb+=ch(v,2)*c;w+=c;lut[v]=i}pal[3*i]=Math.round(r/w);pal[3*i+1]=Math.round(g/w);pal[3*i+2]=Math.round(bb/w)});
+pal[765]=6;pal[766]=12;pal[767]=34;return{pal,lut}}
+class BW{constructor(){this.a=new Uint8Array(1<<22);this.n=0}
+b(x){if(this.n>=this.a.length){const t=new Uint8Array(this.a.length*2);t.set(this.a);this.a=t}this.a[this.n++]=x}
+w(x){this.b(x&255);this.b((x>>8)&255)}s(t){for(let i=0;i<t.length;i++)this.b(t.charCodeAt(i))}arr(u){for(let i=0;i<u.length;i++)this.b(u[i])}}
+const htC=new Int32Array(1<<20),htS=new Int32Array(1<<20);let stamp=0;
+function lzw(o,px){o.b(8);stamp++;let size=9,next=258,cur=0,nb=0,bl=0;const blk=new Uint8Array(255);
+const byte=x=>{blk[bl++]=x;if(bl===255){o.b(255);o.arr(blk);bl=0}};
+const put=c=>{cur|=c<<nb;nb+=size;while(nb>=8){byte(cur&255);cur>>>=8;nb-=8}};
+put(256);let p=px[0];
+for(let i=1;i<px.length;i++){const k=px[i],key=(p<<8)|k;if(htS[key]===stamp){p=htC[key];continue}
+put(p);if(next===4096){put(256);stamp++;size=9;next=258}else{if(next>=(1<<size))size++;htS[key]=stamp;htC[key]=next++}p=k}
+put(p);put(257);if(nb>0)byte(cur&255);if(bl){o.b(bl);o.arr(blk.subarray(0,bl))}o.b(0)}
+function recTarget(S){if(recS===S)return;recS=S;const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,S,S);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+recFb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,recFb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+const adv=n=>new Promise(r=>{recWait=r;worker.postMessage({t:'adv',n})});
+async function gifBlob(){const S=384,o=new BW(),{pal,lut}=palette(255),rgba=new Uint8Array(S*S*4),idx=new Uint8Array(S*S);recTarget(S);
+o.s('GIF89a');o.w(S);o.w(S);o.b(0xF7);o.b(255);o.b(0);o.arr(pal);
+o.b(0x21);o.b(0xFF);o.b(11);o.s('NETSCAPE2.0');o.b(3);o.b(1);o.w(0);o.b(0);
+worker.postMessage({t:'play',rev:false,manual:true});
+let q=await adv(0),f=0;
+for(;;){pos=q.pos;drawJfa(S,recFb);gl.readPixels(0,0,S,S,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+for(let y=0;y<S;y++){const ro=(S-1-y)*S*4,wo=y*S;for(let x=0;x<S;x++){const j=ro+4*x;idx[wo+x]=lut[(rgba[j]<<16)|(rgba[j+1]<<8)|rgba[j+2]]}}
+o.b(0x21);o.b(0xF9);o.b(4);o.b(4);o.w(f===0?60:q.done?250:4);o.b(0);o.b(0);
+o.b(0x2C);o.w(0);o.w(0);o.w(S);o.w(S);o.b(0);lzw(o,idx);
+draw();$('progB').style.width=Math.min(99,f/1.6).toFixed(0)+'%';f++;
+if(q.done)break;q=await adv(6)}
+o.b(0x3B);return new Blob([o.a.subarray(0,o.n)],{type:'image/gif'})}
+async function offer(name,make,label){if(!dl||!ready)return;busy(true);$('msg').textContent='';
+if(label){$('prog').hidden=false;$('progT').textContent=label;$('progB').style.width='0'}
+let blob=null;try{blob=await make()}catch(_){$('msg').textContent='Dosya hazırlanamadı.'}
+$('prog').hidden=true;busy(false);if(!blob)return;
+try{await dl.save({filename:name,data:blob});$('msg').textContent='İndirildi: '+name}
+catch(e){const c=e&&e.code;$('msg').textContent=c==='declined'?'İndirme iptal edildi.':c==='rate_limited'?'Bir indirme penceresi zaten açık, biraz sonra tekrar deneyin.':'Bu görünümde indirme yapılamıyor.'}}
+$('png').onclick=()=>offer('piksel-takas.png',pngBlob);
+$('gif').onclick=()=>offer('piksel-takas.gif',gifBlob,'GIF hazırlanıyor');
+(async()=>{try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(_){dl=null}$('dlRow').hidden=!dl})();
+$('go').onclick=start;$('again').onclick=()=>play(false);$('back').onclick=()=>play(true);
+$('prox').oninput=e=>$('proxV').textContent=(+e.target.value).toFixed(2).replace('.',',');
+async function load(file,w){if(!file||!file.type.startsWith('image/'))return;try{const im=await createImageBitmap(file);
+if(w==='s'){src=im;thumb($('srcC'),im)}else{tgt=im;thumb($('tgtC'),im)}}catch(_){}}
+$('srcFile').onchange=e=>load(e.target.files[0],'s');$('tgtFile').onchange=e=>load(e.target.files[0],'t');
+[['srcCard','s'],['tgtCard','t']].forEach(([i,w])=>{const el=$(i);
+el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});
+el.addEventListener('dragleave',()=>el.classList.remove('over'));
+el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('over');load(e.dataTransfer.files[0],w)})});
+start();
+}
+</script>
+</body>
+</html>
