@@ -303,7 +303,9 @@ try{await dl.save({filename:name,data:blob});$('msg').textContent='İndirildi: '
 catch(e){const c=e&&e.code;$('msg').textContent=c==='declined'?'İndirme iptal edildi.':c==='rate_limited'?'Bir indirme penceresi zaten açık, biraz sonra tekrar deneyin.':'Bu görünümde indirme yapılamıyor.'}}
 $('png').onclick=()=>offer('piksel-takas.png',pngBlob);
 $('gif').onclick=()=>offer('piksel-takas.gif',gifBlob,'GIF hazırlanıyor');
-(async()=>{try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(_){dl=null}$('dlRow').hidden=!dl})();
+(async()=>{try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(_){dl=null}
+if(!dl)dl={save({filename,data}){const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}};
+$('dlRow').hidden=false})();
 $('go').onclick=start;$('again').onclick=()=>play(false);$('back').onclick=()=>play(true);
 $('prox').oninput=e=>$('proxV').textContent=(+e.target.value).toFixed(2).replace('.',',');
 async function load(file,w){if(!file||!file.type.startsWith('image/'))return;try{const im=await createImageBitmap(file);
