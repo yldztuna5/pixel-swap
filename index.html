@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Piksel Takas Makinesi</title>
-<meta name="claude:search" content="Bir kaynak resmin piksellerini yer değiştirerek hedef resme dönüştüren sade bir araç. İki resim seçip Dönüştür'e basınca pikseller sıvı gibi akan bir fizik animasyonuyla yeni yerlerine uçar ve Voronoi hücreleriyle boşluksuz çizilir. Tekrar ya da geriye oynatılabilir; sonuç PNG, animasyon GIF olarak indirilebilir. Lacivert zeminli, büyük kare çıktı ekranlı bir resim dönüştürücü.">
+<title>Pixel Swap Machine</title>
+<meta name="description" content="A minimalist tool that morphs a source image into a target image by rearranging its pixels. Pick two images, click Transform, and watch the pixels flow like fluid into their new positions with gapless Voronoi rendering. Replay or reverse the animation, and export the result as PNG or GIF.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
@@ -63,29 +63,29 @@ input[type=range]{width:100%;accent-color:var(--y)}
 </head>
 <body>
 <div class="wrap">
-<h1>Piksel takas makinesi</h1>
+<h1>Pixel swap machine</h1>
 <div class="app">
-<section class="ins" aria-label="Girdiler">
+<section class="ins" aria-label="Inputs">
 <div class="pair">
-<label class="card" id="srcCard"><input type="file" accept="image/*" id="srcFile"><canvas id="srcC" width="160" height="160"></canvas><span><i></i>Kaynak<small>değiştir</small></span></label>
-<label class="card tg" id="tgtCard"><input type="file" accept="image/*" id="tgtFile"><canvas id="tgtC" width="160" height="160"></canvas><span><i></i>Hedef<small>değiştir</small></span></label>
+<label class="card" id="srcCard"><input type="file" accept="image/*" id="srcFile"><canvas id="srcC" width="160" height="160"></canvas><span><i></i>Source<small>change</small></span></label>
+<label class="card tg" id="tgtCard"><input type="file" accept="image/*" id="tgtFile"><canvas id="tgtC" width="160" height="160"></canvas><span><i></i>Target<small>change</small></span></label>
 </div>
-<button id="go">Dönüştür</button>
+<button id="go">Transform</button>
 <details>
-<summary>Ayarlar</summary>
+<summary>Settings</summary>
 <div class="set">
-<label>Çözünürlük<select id="res"><option value="64">64 × 64</option><option value="96">96 × 96</option><option value="128" selected>128 × 128</option><option value="160">160 × 160</option><option value="192">192 × 192</option></select></label>
-<label>Yakınlık önemi: <output id="proxV">0,30</output><input type="range" id="prox" min="0" max="1" step="0.05" value="0.3"></label>
-<p style="margin:0">Yakınlık arttıkça pikseller daha kısa yol gider; animasyon daha düzenli, sonuç hedefe biraz daha az benzer.</p>
+<label>Resolution<select id="res"><option value="64">64 × 64</option><option value="96">96 × 96</option><option value="128" selected>128 × 128</option><option value="160">160 × 160</option><option value="192">192 × 192</option></select></label>
+<label>Proximity weight: <output id="proxV">0.30</output><input type="range" id="prox" min="0" max="1" step="0.05" value="0.3"></label>
+<p style="margin:0">Higher proximity keeps pixels closer to home; the animation is calmer, while the result matches the target a little less closely.</p>
 </div>
 </details>
 </section>
-<section class="outcol" aria-label="Çıktı">
-<div class="stage"><canvas id="out"></canvas><div class="prog" id="prog" hidden><span id="progT">Eşleştiriliyor</span><div class="bar"><b id="progB"></b></div></div></div>
-<div class="acts"><button id="again" disabled>Tekrar oynat</button><button id="back" disabled>Geri oynat</button></div>
-<div class="acts" id="dlRow" hidden><button id="png" disabled>Resmi indir (PNG)</button><button id="gif" disabled>Animasyonu indir (GIF)</button></div>
+<section class="outcol" aria-label="Output">
+<div class="stage"><canvas id="out"></canvas><div class="prog" id="prog" hidden><span id="progT">Matching</span><div class="bar"><b id="progB"></b></div></div></div>
+<div class="acts"><button id="again" disabled>Replay</button><button id="back" disabled>Play reverse</button></div>
+<div class="acts" id="dlRow" hidden><button id="png" disabled>Download image (PNG)</button><button id="gif" disabled>Download animation (GIF)</button></div>
 <p class="note" id="msg" aria-live="polite"></p>
-<p class="note">Resimler kareye kırpılır ve bilgisayarınızdan çıkmaz. Kartın üstüne resim sürükleyebilirsiniz.</p>
+<p class="note">Images are cropped to a square and never leave your device. You can drag and drop images onto the cards.</p>
 </section>
 </div>
 </div>
@@ -245,7 +245,7 @@ for(let i=0;i<N;i++){c2.fillStyle=`rgb(${col[3*i]},${col[3*i+1]},${col[3*i+2]})`
 const sizeRO=new ResizeObserver(()=>{const W=Math.round(cv.clientWidth*(devicePixelRatio||1));if(W&&cv.width!==W){cv.width=cv.height=W;draw()}});sizeRO.observe(cv);
 function busy(b){$('go').disabled=b;$('again').disabled=b||!ready;$('back').disabled=b||!ready;$('png').disabled=b||!ready;$('gif').disabled=b||!ready||!jfa}
 function start(){const g=+$('res').value;ready=false;playing=false;busy(true);
-$('prog').hidden=false;$('progT').textContent='Eşleştiriliyor';$('progB').style.width='0';
+$('prog').hidden=false;$('progT').textContent='Matching';$('progB').style.width='0';
 const s=square(src,g).getContext('2d').getImageData(0,0,g,g).data,t=square(tgt,g).getContext('2d').getImageData(0,0,g,g).data;
 worker.postMessage({t:'prep',g,src:s,tgt:t,prox:+$('prox').value})}
 let dirty=false;
@@ -297,17 +297,17 @@ if(q.done)break;q=await adv(6)}
 o.b(0x3B);return new Blob([o.a.subarray(0,o.n)],{type:'image/gif'})}
 async function offer(name,make,label){if(!dl||!ready)return;busy(true);$('msg').textContent='';
 if(label){$('prog').hidden=false;$('progT').textContent=label;$('progB').style.width='0'}
-let blob=null;try{blob=await make()}catch(_){$('msg').textContent='Dosya hazırlanamadı.'}
+let blob=null;try{blob=await make()}catch(_){$('msg').textContent='Could not prepare file.'}
 $('prog').hidden=true;busy(false);if(!blob)return;
-try{await dl.save({filename:name,data:blob});$('msg').textContent='İndirildi: '+name}
-catch(e){const c=e&&e.code;$('msg').textContent=c==='declined'?'İndirme iptal edildi.':c==='rate_limited'?'Bir indirme penceresi zaten açık, biraz sonra tekrar deneyin.':'Bu görünümde indirme yapılamıyor.'}}
-$('png').onclick=()=>offer('piksel-takas.png',pngBlob);
-$('gif').onclick=()=>offer('piksel-takas.gif',gifBlob,'GIF hazırlanıyor');
+try{await dl.save({filename:name,data:blob});$('msg').textContent='Downloaded: '+name}
+catch(e){const c=e&&e.code;$('msg').textContent=c==='declined'?'Download cancelled.':c==='rate_limited'?'A download dialog is already open, please try again shortly.':'Downloads are not available in this view.'}}
+$('png').onclick=()=>offer('pixel-swap.png',pngBlob);
+$('gif').onclick=()=>offer('pixel-swap.gif',gifBlob,'Encoding GIF');
 (async()=>{try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(_){dl=null}
 if(!dl)dl={save({filename,data}){const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}};
 $('dlRow').hidden=false})();
 $('go').onclick=start;$('again').onclick=()=>play(false);$('back').onclick=()=>play(true);
-$('prox').oninput=e=>$('proxV').textContent=(+e.target.value).toFixed(2).replace('.',',');
+$('prox').oninput=e=>$('proxV').textContent=(+e.target.value).toFixed(2);
 async function load(file,w){if(!file||!file.type.startsWith('image/'))return;try{const im=await createImageBitmap(file);
 if(w==='s'){src=im;thumb($('srcC'),im)}else{tgt=im;thumb($('tgtC'),im)}}catch(_){}}
 $('srcFile').onchange=e=>load(e.target.files[0],'s');$('tgtFile').onchange=e=>load(e.target.files[0],'t');

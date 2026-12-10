@@ -1,39 +1,39 @@
-# Piksel Takas Makinesi
+# Pixel Swap Machine
 
-Bir kaynak resmin piksellerini yer değiştirerek hedef resme dönüştüren, tamamen tarayıcıda çalışan tek dosyalık bir görsel dönüştürme aracı.
+A single-file, zero-dependency web app that morphs a source image into a target image by rearranging its exact pixels.
 
-**Canlı Demo:** https://yldztuna5.github.io/piksel-takas/
+**Live Demo:** https://yldztuna5.github.io/piksel-takas/
 
-## Özellikler
+## Features
 
-- **Piksel Eşleştirme & Fizik Animasyonu:** Kaynak resimdeki her pikseli hedef resme en uygun konuma eşleştirir ve pikselleri sıvı benzeri bir fizik simülasyonuyla yeni yerlerine taşır.
-- **Voronoi (JFA) ile Boşluksuz Çizim:** WebGL2 üzerinde Jump Flooding Algorithm (JFA) kullanarak hareket halindeki pikselleri boşluksuz Voronoi hücreleri olarak çizer (WebGL2 desteklenmiyorsa Canvas 2D yedeğine geçer).
-- **Tamamen Yerel & Gizli:** Yüklenen resimler tarayıcı içinde işlenir, hiçbir sunucuya gönderilmez.
-- **Sürükle-Bırak & Özelleştirme:**
-  - Kaynak ve hedef kartlarına tıklayarak veya dosya sürükleyip bırakarak resim seçilebilir.
-  - Çözünürlük (`64 × 64` – `192 × 192`) ve **Yakınlık önemi** ayarlanabilir.
-- **Oynatma & Dışa Aktarma:**
-  - Animasyonu **Tekrar oynat** veya **Geri oynat** seçenekleriyle izleyebilirsiniz.
-  - Sonucu **PNG** olarak, dönüşüm animasyonunu ise **GIF** olarak indirebilirsiniz.
+- **Pixel Matching & Fluid Physics:** Matches every pixel from the source image to its best position in the target image, then animates them flowing smoothly into place with particle repulsion and velocity alignment.
+- **Gapless Voronoi Rendering (WebGL2 JFA):** Uses the Jump Flooding Algorithm (JFA) on the GPU to render moving pixels as gapless Voronoi cells (with automatic fallback to point sprites / Canvas 2D).
+- **100% Client-Side & Private:** All image processing, simulation, and export happen locally in your browser — images never leave your device.
+- **Drag & Drop + Controls:**
+  - Click or drag and drop images onto the **Source** and **Target** cards.
+  - Adjust **Resolution** (`64 × 64` to `192 × 192`) and **Proximity weight**.
+- **Playback & Export:**
+  - Watch the transformation forward (**Replay**) or backward (**Play reverse**).
+  - Export the final image as **PNG** or the full animation as **GIF**.
 
-## Kullanım
+## Usage
 
-Hiçbir kurulum veya bağımlılık gerektirmez:
+No build step or dependencies required:
 
-1. Repoyu klonlayın veya indirin:
+1. Clone or download the repository:
    ```bash
    git clone https://github.com/yldztuna5/piksel-takas.git
    ```
-2. `index.html` dosyasını tarayıcınızda açın (veya canlı demo bağlantısını kullanın).
-3. **Kaynak** ve **Hedef** kartlarına iki resim yükleyip **Dönüştür** butonuna basın.
+2. Open `index.html` in any modern browser (or use the live demo link above).
+3. Drop two images onto the **Source** and **Target** cards and click **Transform**.
 
-## Teknik Detaylar
+## Technical Overview
 
-- **Tek Dosya, Sıfır Bağımlılık:** Tüm arayüz, simülasyon ve çizim mantığı `index.html` içinde yer alır.
-- **Web Worker:** Piksel eşleştirme optimizasyonu ve parçacık fizik simülasyonu arayüzü kilitlememek için arka planda bir Web Worker içinde çalışır.
-- **WebGL2 + JFA:** Gerçek zamanlı Voronoi diyagramı üretimi için GPU üzerinde Jump Flooding Algorithm kullanılır.
-- **Dahili GIF89a Kodlayıcı:** Harici kütüphane kullanmadan median-cut renk paleti ve LZW sıkıştırma ile doğrudan tarayıcıda GIF üretir.
+- **Single-File Architecture:** All HTML, CSS, WebGL2 shaders, physics simulation, and GIF encoding live inside `index.html`.
+- **Web Worker:** Color/distance swap optimization and particle physics run off the main thread in an inline Web Worker.
+- **WebGL2 + JFA:** Computes real-time Voronoi diagrams on the GPU via Jump Flooding passes.
+- **Built-in GIF89a Encoder:** Generates animated GIFs directly in the browser using median-cut palette quantization and LZW compression.
 
-## Lisans
+## License
 
-Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
+This project is licensed under the [MIT License](LICENSE).
