@@ -2,7 +2,7 @@
 
 A single-file, zero-dependency web app that morphs a source image into a target image by rearranging its exact pixels.
 
-**Live Demo:** https://yldztuna5.github.io/piksel-takas/
+**Live Demo:** https://yldztuna5.github.io/pixel-swap/
 
 ## Features
 
@@ -22,7 +22,7 @@ No build step or dependencies required:
 
 1. Clone or download the repository:
    ```bash
-   git clone https://github.com/yldztuna5/piksel-takas.git
+   git clone https://github.com/yldztuna5/pixel-swap.git
    ```
 2. Open `index.html` in any modern browser (or use the live demo link above).
 3. Drop two images onto the **Source** and **Target** cards and click **Transform**.
